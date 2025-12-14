@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Personal Expense Tracker</title>
+
+    <!-- ================= CSS PART ================= -->
+    <style>
+        /* Page styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            text-align: center;
+        }
+
+        /* Box design for sections */
+        .box {
+            background: white;
+            padding: 15px;
+            margin: 15px auto;
+            width: 320px;
+            border-radius: 5px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        /* Input and button styling */
+        input, button {
+            width: 90%;
+            padding: 8px;
+            margin: 5px 0;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Personal Expense Tracker</h1>
+
+<!-- ================= TOTAL AMOUNT SECTION ================= -->
+<div class="box">
+    <!-- Input for total budget -->
+    <input type="number" id="totalAmount" placeholder="Enter Total Amount">
+
+    <!-- Button to set total amount -->
+    <button onclick="setTotal()">Set Total Amount</button>
+
+    <!-- Display total, spent and remaining amount -->
+    <p id="balance"></p>
+</div>
+
+<!-- ================= ADD EXPENSE SECTION ================= -->
+<div class="box">
+    <!-- Expense amount -->
+    <input type="number" id="amount" placeholder="Expense Amount">
+
+    <!-- Expense category -->
+    <input type="text" id="category" placeholder="Category">
+
+    <!-- Button to add expense -->
+    <button onclick="addExpense()">Add Expense</button>
+</div>
+
+<!-- ================= SUMMARY SECTION ================= -->
+<div class="box">
+    <!-- Button to view category-wise summary -->
+    <button onclick="loadSummary()">View Category Summary</button>
+
+    <!-- Display category-wise expenses -->
+    <p id="summary"></p>
+</div>
+
+<!-- ================= JAVASCRIPT PART ================= -->
+<script>
+    // Stores the total budget amount
+    let total = 0;
+
+    // Stores total spent amount
+    let spent = 0;
+
+    // Stores category-wise expenses (dictionary/object)
+    let categoryData = {};
+
+    // Function to set total budget
+    function setTotal() {
+        total = parseFloat(document.getElementById("totalAmount").value);
+        spent = 0;               // Reset spent amount
+        categoryData = {};       // Reset category data
+        updateBalance();         // Update display
+    }
+
+    // Function to add an expense
+    function addExpense() {
+        const amount = parseFloat(document.getElementById("amount").value);
+        const category = document.getElementById("category").value;
+
+        // Check if sufficient balance is available
+        if (amount > (total - spent)) {
+            alert("Not enough balance!");
+            return;
+        }
+
+        // Add expense to spent amount
+        spent += amount;
+
+        // Add expense under category
+        if (categoryData[category]) {
+            categoryData[category] += amount;
+        } else {
+            categoryData[category] = amount;
+        }
+
+        // Update balance display
+        updateBalance();
+
+        // Send expense to Flask backend (for saving in file)
+        fetch("/add-expense", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({amount, category})
+        });
+
+        // Clear input fields
+        document.getElementById("amount").value = "";
+        document.getElementById("category").value = "";
+    }
+
+    // Function to update total, spent and remaining balance
+    function updateBalance() {
+        document.getElementById("balance").innerHTML =
+            `Total Amount: ₹${total}<br>
+             Total Spent: ₹${spent}<br>
+             Remaining Balance: ₹${total - spent}`;
+    }
+
+    // Function to display category-wise summary
+    function loadSummary() {
+        let text = "";
+        for (let cat in categoryData) {
+            text += `${cat}: ₹${categoryData[cat]}<br>`;
+        }
+        document.getElementById("summary").innerHTML = text;
+    }
+</script>
+
+</body>
+</html>
